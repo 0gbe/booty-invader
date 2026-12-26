@@ -96,37 +96,12 @@
     ell(c, -27, -8, 2.2, 4, 0.2); c.fill();
     ell(c, 27, -8, 2.2, 4, -0.2); c.fill();
 
-    // deep cleft running up to the exit point
+    // center cleft runs from the top exit point only halfway down the booty; the lower half stays smooth
     c.strokeStyle = "rgba(110,40,28,.85)"; c.lineWidth = 2.6; c.lineCap = "round";
-    c.beginPath(); c.moveTo(0, -22); c.quadraticCurveTo(2, -4, 0, 16); c.stroke();
+    c.beginPath(); c.moveTo(0, -23); c.quadraticCurveTo(1.2, -12, 0, -2); c.stroke();
     c.strokeStyle = "rgba(255,220,190,.35)"; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(-2.6, -20); c.quadraticCurveTo(-1, -4, -2.4, 14); c.stroke();
+    c.beginPath(); c.moveTo(-2.6, -21); c.quadraticCurveTo(-1.6, -12, -2.2, -3); c.stroke();
 
-    // expressive cartoon eyes on the cheeks
-    var blink = (Math.sin(t * 0.9) > 0.985);
-    var look = (o.tilt || 0) * 2.2;
-    var ey = 1;
-    if (o.hurt) {
-      c.strokeStyle = "#3a1a20"; c.lineWidth = 2.4; c.lineCap = "round";
-      [-15, 15].forEach(function (ex) {
-        c.beginPath(); c.moveTo(ex - 4, ey - 4); c.lineTo(ex + 4, ey + 4); c.moveTo(ex + 4, ey - 4); c.lineTo(ex - 4, ey + 4); c.stroke();
-      });
-    } else if (blink) {
-      c.strokeStyle = "#3a1a20"; c.lineWidth = 2.2; c.lineCap = "round";
-      c.beginPath(); c.moveTo(-20, ey); c.quadraticCurveTo(-15, ey + 3, -10, ey); c.moveTo(10, ey); c.quadraticCurveTo(15, ey + 3, 20, ey); c.stroke();
-    } else {
-      [-15, 15].forEach(function (ex) {
-        c.fillStyle = "#fff"; c.strokeStyle = "#7e3522"; c.lineWidth = 1.2;
-        ell(c, ex, ey, 5.4, 6.2); c.fill(); c.stroke();
-        // pupils look UP toward the invaders
-        c.fillStyle = "#2a1430"; ell(c, ex + look, ey - 2, 2.7, 3.2); c.fill();
-        c.fillStyle = "#fff"; ell(c, ex + look - 1, ey - 3.2, 1.1, 1.1); c.fill();
-      });
-    }
-    // sassy brows (raised when firing)
-    c.strokeStyle = "#7a3526"; c.lineWidth = 2; c.lineCap = "round";
-    c.beginPath(); c.moveTo(-21, ey - 8 - rec * 2); c.quadraticCurveTo(-15, ey - 11 - rec * 2, -9, ey - 9 - rec * 2); c.stroke();
-    c.beginPath(); c.moveTo(9, ey - 10 - rec * 2); c.quadraticCurveTo(15, ey - 11 - rec * 2, 21, ey - 7 - rec * 2); c.stroke();
     // blush
     c.fillStyle = "rgba(255,80,120,.42)";
     ell(c, -24, 6, 4.5, 2.4); c.fill();
@@ -453,7 +428,11 @@
 
   function drawEnemyShot(c, x, y, kind, t) {
     c.save(); c.translate(x, y);
-    if (kind === "plunger") {
+    if (kind === "beam") {
+      c.fillStyle = "rgba(255,60,90,.35)"; rr(c, -5, -22, 10, 44, 5); c.fill();
+      c.fillStyle = "#ff4d6d"; rr(c, -2, -20, 4, 40, 2); c.fill();
+      c.fillStyle = "#fff"; rr(c, -0.8, -18, 1.6, 36, 1); c.fill();
+    } else if (kind === "plunger") {
       c.fillStyle = "#e8c27a"; c.fillRect(-1.5, -12, 3, 14);
       c.fillStyle = "#e0344a"; c.strokeStyle = "#5a0a1a"; c.lineWidth = 1;
       c.beginPath(); c.moveTo(-6, 6); c.quadraticCurveTo(-6, -1, 0, -1); c.quadraticCurveTo(6, -1, 6, 6); c.closePath(); c.fill(); c.stroke();

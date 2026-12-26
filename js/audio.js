@@ -209,6 +209,21 @@
       if (!ok()) return; count("click");
       osc("square", 700, 900, now(), 0.06, 0.06);
     },
+    bomb: function () {
+      if (!ok()) return; count("bomb");
+      var t0 = now();
+      osc("sawtooth", 180, 40, t0, 0.55, 0.22);
+      noise(t0, 0.5, 0.25, "lowpass", 900, 120, 0.7);
+    },
+    fever: function () {
+      if (!ok()) return; count("fever");
+      var t0 = now();
+      [523, 659, 784, 1046, 1318, 1568].forEach(function (f, i) { osc("square", f, f * 1.01, t0 + i * 0.05, 0.12, 0.07); });
+    },
+    graze: function () {
+      if (!ok()) return; count("graze");
+      osc("triangle", 1400, 1900, now(), 0.08, 0.05);
+    },
     extraLife: function () {
       if (!ok()) return; count("extraLife");
       var t = now();

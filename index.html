@@ -39,12 +39,16 @@
         <div class="menu-row">
           <button id="btnPlay" class="btn primary">▶ PLAY</button>
           <button id="btnHow" class="btn">HOW TO PLAY</button>
+          <button id="btnScores" class="btn">HIGH SCORES</button>
         </div>
         <div id="howBox" class="how" hidden>
           <p><b>MOVE</b> ← → / A D &nbsp;·&nbsp; drag on screen &nbsp;·&nbsp; on-screen ◀ ▶</p>
           <p><b>FIRE</b> SPACE / ↑ / Z &nbsp;·&nbsp; FIRE button</p>
           <p><b>PAUSE</b> P &nbsp;·&nbsp; <b>MUTE</b> M</p>
           <p>Catch falling power-ups! Chain hits for combos up to <b>x4</b>. Every 5th wave: the <b>Porcelain Overlord</b>.</p>
+          <p><b>BOMB</b> X / Shift · mobile BOMB — Mega Fart clears enemy shots and damages invaders.</p>
+          <p>Dive-bombers, armored elites, TP splitters and sniper bidets arrive from wave 2. Fill <b>FEVER</b> for DEGEN FEVER.</p>
+          <p>Reach <b>15,000</b> points to unlock the <b>@theb00tyspace whitelist</b>.</p>
         </div>
         <a class="b00ty-badge" id="titleB00ty" href="https://x.com/theb00tyspace" target="_blank" rel="noopener noreferrer" aria-label="@theb00tyspace on X">
           <span class="b00ty-line1">AFFILIATED WITH <b>@theb00tyspace</b> <i>•</i> <em>DROPPING SOON</em></span>
@@ -76,8 +80,25 @@
           <div><span>BEST COMBO</span><b id="oCombo">x1</b></div>
           <div><span>HIGH SCORE</span><b id="oHi">0</b></div>
         </div>
+        <div class="score-submit" id="scoreSubmit">
+          <label for="hsHandle">X HANDLE</label>
+          <div class="row-in">
+            <input id="hsHandle" maxlength="16" autocomplete="off" spellcheck="false" placeholder="@handle">
+            <button id="btnSubmitScore" class="btn smallbtn">SUBMIT</button>
+          </div>
+          <div id="hsStatus" class="net-status"></div>
+        </div>
+        <div id="wlPanel" class="wl-panel" hidden>
+          <div class="wl-title">🏆 @theb00tyspace WHITELIST UNLOCKED!</div>
+          <p class="wl-note">Public ETH address only — never enter a seed phrase or private key</p>
+          <input id="wlEth" maxlength="42" autocomplete="off" spellcheck="false" placeholder="0x… public Ethereum address">
+          <input id="wlHandle" maxlength="16" autocomplete="off" spellcheck="false" placeholder="@handle (optional)">
+          <button id="btnWlSubmit" class="btn smallbtn">LOCK IN MY SPOT</button>
+          <div id="wlStatus" class="net-status"></div>
+        </div>
         <div class="menu-row">
           <button id="btnAgain" class="btn primary">↻ PLAY AGAIN</button>
+          <button id="btnOverScores" class="btn">HIGH SCORES</button>
           <button id="btnMenu" class="btn">MENU</button>
         </div>
         <a class="b00ty-badge over-badge" id="overB00ty" href="https://x.com/theb00tyspace" target="_blank" rel="noopener noreferrer" aria-label="@theb00tyspace on X">
@@ -86,17 +107,49 @@
         </a>
       </div>
     </section>
+
+    <section id="scoresScreen" class="screen" hidden>
+      <div class="panel">
+        <h2>HIGH SCORES</h2>
+        <div id="scoresStatus" class="net-status">CONNECTING…</div>
+        <div class="board-head"><span>#</span><span>HANDLE</span><span>SCORE</span><span>WAVE</span><span>WL</span></div>
+        <ol id="scoresList" class="board"></ol>
+        <div class="menu-row">
+          <button id="btnScoresClose" class="btn primary">CLOSE</button>
+        </div>
+        <button id="btnWlExport" class="linkish">WL EXPORT</button>
+      </div>
+    </section>
+
+    <section id="wlExportScreen" class="screen" hidden>
+      <div class="panel wide">
+        <h2>WHITELIST EXPORT</h2>
+        <div id="wlExportStatus" class="net-status"></div>
+        <div class="wl-count">ADDRESSES <b id="wlCount">0</b></div>
+        <div class="wl-table-wrap"><table id="wlTable"><thead><tr><th>ADDRESS</th><th>X HANDLE</th><th>SCORE</th><th>WAVE</th></tr></thead><tbody></tbody></table></div>
+        <div class="menu-row">
+          <button id="btnCopyAll" class="btn primary">COPY ALL ADDRESSES</button>
+          <button id="btnCsv" class="btn">DOWNLOAD CSV</button>
+        </div>
+        <div class="menu-row" style="margin-top:8px">
+          <button id="btnWlClose" class="btn">CLOSE</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer id="touch" aria-label="Touch controls">
     <button class="tbtn" id="tLeft" aria-label="Move left">◀</button>
     <button class="tbtn" id="tRight" aria-label="Move right">▶</button>
     <div class="touch-hint">DRAG TO MOVE</div>
+    <button class="tbtn bomb" id="tBomb" aria-label="Mega Fart bomb">BOMB</button>
     <button class="tbtn fire" id="tFire" aria-label="Fire">FIRE</button>
   </footer>
 </div>
+<script src="js/config.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/game.js"></script>
+<script src="js/online.js"></script>
 </body>
 </html>

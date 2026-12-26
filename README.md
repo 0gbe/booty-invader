@@ -63,3 +63,16 @@ js/sprites.js
 js/game.js
 README.md
 ```
+
+
+## v2.0
+
+- The booty has no eyes, and the center cleft runs only halfway down from the top exit point.
+- Formations cycle: Classic Grid, V-Wedge, Twin Columns, Diamond Phalanx, plus the boss arena every 5th wave.
+- Wave 2+: dive-bombers (2x DIVE KILL), armored 2-HP plunger elites, sniper bidets with a laser telegraph.
+- Wave 3+: TP splitters that split into mini-rolls unless hit by Mega Plop or a bomb.
+- Waves 3 and 8: Twin Plunger Dreadnought mini-boss. Porcelain Overlord enrages below 50% HP.
+- FEVER meter triggers 8s DEGEN FEVER at 100%. Mega Fart bomb: X / Shift or the BOMB button.
+- Same weapon power-up again upgrades it to LVL 2. Close dodges award +50 GRAZE.
+- HIGH SCORES and the @theb00tyspace whitelist (score 15,000+) are in the game. Owner export: `#whitelist`.
+- Online LootLocker boards are not configured yet: there is no dedicated Booty Invader LootLocker game, and the Beast / Hood Junkies boards are intentionally not reused. Until `js/config.js` has dedicated keys, scores and whitelist entries stay on the player's device.

@@ -59,15 +59,34 @@
 
   function shieldCount(sh) { var n = 0; for (var y = 0; y < sh.gh; y++) for (var x = 0; x < sh.gw; x++) n += sh.grid[y][x]; return n; }
 
+  var FORMATION_NAMES = ["CLASSIC GRID", "V-WEDGE", "TWIN COLUMNS", "DIAMOND PHALANX"];
+  function formationKind(wave) {
+    if (wave % 5 === 0) return "boss";
+    return ["classic", "v", "columns", "diamond"][(wave - 1) % 4];
+  }
   function makeFormation(wave) {
     var list = [];
     var startY = 118 + Math.min(wave - 1, 6) * 12;
+    var kind = formationKind(wave);
     for (var r = 0; r < 5; r++) {
       for (var c = 0; c < 11; c++) {
-        list.push({ row: r, col: c, type: rowType(r), pts: rowPoints(r), x: 52 + c * 37, y: startY + r * 38, alive: true, w: 30, h: 26 });
+        var x = 52 + c * 37, y = startY + r * 38;
+        if (kind === "v") y += Math.abs(c - 5) * 9;
+        else if (kind === "columns") x += (c < 5 ? -16 : c > 5 ? 16 : 0);
+        else if (kind === "diamond") {
+          var d = Math.abs(c - 5) + Math.abs(r - 2);
+          y += (4 - d) * 5;
+          x += (c - 5) * (r === 2 ? 1.5 : 0);
+        }
+        var type = rowType(r);
+        var inv = { row: r, col: c, type: type, pts: rowPoints(r), x: x, y: y, fx: x, fy: y, alive: true, w: 30, h: 26, hp: 1, maxhp: 1, dive: null, splitter: false, sniper: false, armor: false, mini: false };
+        if (wave >= 2 && r === 0 && type === "plunger" && (c % 2 === 0)) { inv.armor = true; inv.hp = 2; inv.maxhp = 2; inv.pts = 50; }
+        if (wave >= 3 && type === "tp" && (c % 3 === 1)) inv.splitter = true;
+        if (wave >= 2 && type === "bidet" && (c % 4 === 0)) inv.sniper = true;
+        list.push(inv);
       }
     }
-    return { list: list, dir: 1, timer: 0, frame: 0, step: 0, dropNext: false };
+    return { list: list, dir: 1, timer: 0, frame: 0, step: 0, dropNext: false, kind: kind, diveT: 3.2, sniperT: 2.4 };
   }
 
   function makeBoss(wave) {
@@ -93,7 +112,12 @@
       banner: null, bannerT: 0,
       waveDelay: 0, dying: 0,
       nextLife: 5000,
-      overT: 0
+      overT: 0,
+      fever: 0, feverT: 0, feverOn: false,
+      bombs: 1, bombFx: 0,
+      powerLvl: 1,
+      mini: null, escorts: [],
+      bombMilestone: 8000
     };
     startWave(1);
   }
@@ -103,13 +127,21 @@
     G.shots = []; G.eshots = []; G.powerups = [];
     G.ufo = null; G.ufoT = 12 + Math.random() * 8;
     G.bossWave = n % 5 === 0;
+    G.mini = null;
+    G.escorts = [];
     if (G.bossWave) {
       G.formation = null; G.boss = makeBoss(n);
       banner("WAVE " + n + " — PORCELAIN OVERLORD!", "#ff4fb8", 2.6);
       A.bossAlarm();
     } else {
       G.boss = null; G.formation = makeFormation(n);
-      banner("WAVE " + n, "#b6ff6b", 1.8);
+      var fk = G.formation.kind;
+      var fname = fk === "v" ? "V-WEDGE" : fk === "columns" ? "TWIN COLUMNS" : fk === "diamond" ? "DIAMOND PHALANX" : "CLASSIC GRID";
+      banner("WAVE " + n + " — " + fname, "#b6ff6b", 2.0);
+      if (n === 3 || n === 8) {
+        G.mini = makeMini(n);
+        banner("WAVE " + n + " — TWIN PLUNGER DREADNOUGHT!", "#ff9f43", 2.4);
+      }
     }
     G.waveDelay = 1.2;
     // repair shields a bit each wave
@@ -169,6 +201,9 @@
     if (e.repeat) return;
     if (e.key === "p" || e.key === "P" || e.key === "Escape") togglePause();
     if (e.key === "m" || e.key === "M") toggleMute();
+    if ((e.key === "x" || e.key === "X" || e.key === "Shift") && mode === "playing") useBomb();
+    var tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA") return;
     if ((e.key === "Enter" || e.key === " ") && mode === "title") startGame();
     else if ((e.key === "Enter" || e.key === " ") && mode === "gameover" && G && G.overT > 0.6) startGame();
   });
@@ -192,6 +227,7 @@
   bindHold($("tLeft"), "left");
   bindHold($("tRight"), "right");
   bindHold($("tFire"), "fire");
+  $("tBomb").addEventListener("pointerdown", function (e) { e.preventDefault(); A.unlock(); useBomb(); });
 
   // canvas drag to move (+ fire while dragging)
   var dragId = null, dragStartX = 0, dragStartPX = 0;
@@ -287,20 +323,21 @@
     var mk = function (vx, vy, dx) { return { x: m.x + (dx || 0), y: m.y, vx: vx || 0, vy: vy || -520, rot: 0, kind: "poop", hit: false, fromExit: true }; };
     if (pw === "mega") {
       G.shots.push({ x: m.x, y: m.y, vx: 0, vy: -600, rot: 0, kind: "mega", pierce: true, hit: false, fromExit: true });
-      p.cool = 0.42; A.shoot("mega");
+      p.cool = (G.powerLvl >= 2 ? 0.32 : 0.42) * (G.feverOn ? 0.62 : 1); A.shoot("mega");
     } else if (pw === "taco") {
-      G.shots.push(mk(0, -520)); G.shots.push(mk(-170, -490)); G.shots.push(mk(170, -490));
-      p.cool = 0.4; A.shoot();
+      var spr = G.powerLvl >= 2 ? 250 : 170;
+      G.shots.push(mk(0, -520)); G.shots.push(mk(-spr, -490)); G.shots.push(mk(spr, -490));
+      p.cool = 0.4 * (G.feverOn ? 0.62 : 1); A.shoot();
     } else if (pw === "rapid") {
       // double stream: both launch from the exit, then drift apart into two parallel streams
       var r1 = mk(-150, -540), r2 = mk(150, -540); r1.spread = r2.spread = true; G.shots.push(r1); G.shots.push(r2);
-      p.cool = 0.15; A.shoot();
+      p.cool = (G.powerLvl >= 2 ? 0.09 : 0.15) * (G.feverOn ? 0.62 : 1); A.shoot();
     } else {
       // classic feel: limit normal shots on screen
       var n = 0; for (var i = 0; i < G.shots.length; i++) if (G.shots[i].kind === "poop") n++;
       if (n >= 3) return;
       G.shots.push(mk(0, 0));
-      p.cool = 0.34; A.shoot();
+      p.cool = 0.34 * (G.feverOn ? 0.62 : 1); A.shoot();
     }
     G.shotsFired++;
     p.recoil = 1;
@@ -328,6 +365,10 @@
       A.shield();
       return;
     }
+    if (G.power === type) {
+      G.powerLvl = 2;
+      pop(G.player.x, G.player.y - 82, POWER_NAMES[type].replace("!", "") + " LVL 2!", "#ffe66d", 16);
+    } else G.powerLvl = 1;
     G.power = type; G.powerT = POWER_TIME[type]; G.powerMax = POWER_TIME[type];
   }
 
@@ -366,13 +407,84 @@
     return false;
   }
 
-  function killInvader(inv) {
+
+  function makeMini(wave) {
+    var hp = 18 + wave;
+    return { x: W / 2, y: 92, t: 0, hp: hp, maxhp: hp, dir: 1, fireT: 1.1, flash: 0, dying: 0, kind: "mini" };
+  }
+
+  function addFever(n) {
+    if (!G || G.feverOn) return;
+    G.fever = Math.min(100, G.fever + n);
+    if (G.fever >= 100) {
+      G.feverOn = true; G.feverT = 8; G.fever = 100;
+      banner("DEGEN FEVER!", "#ffe66d", 1.6);
+      if (A.fever) A.fever();
+      G.flash = 0.4;
+    }
+  }
+
+  function scoreMult() {
+    return G.mult * (G.feverOn ? 2 : 1);
+  }
+
+  function grantBomb(why) {
+    if (G.bombs >= 3) return;
+    G.bombs++;
+    pop(W / 2, 300, "MEGA FART BOMB +1", "#b6ff6b", 18);
+  }
+
+  function useBomb() {
+    if (!G || mode !== "playing" || G.dying > 0 || G.waveDelay > 0) return;
+    if (G.bombs <= 0) return;
+    G.bombs--;
+    G.bombFx = 0.7;
+    G.eshots = [];
+    shake(14);
+    if (A.bomb) A.bomb(); else A.explosion();
+    pop(G.player.x, G.player.y - 70, "MEGA FART!", "#b6ff6b", 22);
+    burst(G.player.x, G.player.y - 20, ["#b6ff6b", "#ffe66d", "#ffffff", "#8ff6ff"], 40, 280, 6);
+    if (G.formation) {
+      G.formation.list.forEach(function (v) {
+        if (!v.alive) return;
+        damageInvader(v, 2, true);
+      });
+    }
+    if (G.mini && G.mini.dying <= 0) damageMini(4);
+    if (G.boss && G.boss.dying <= 0) damageBoss(8, G.boss.x, G.boss.y);
+    if (G.escorts) G.escorts.forEach(function (e) { e.alive = false; });
+  }
+
+  function damageInvader(inv, dmg, fromBomb) {
+    if (!inv.alive) return;
+    inv.hp -= dmg;
+    if (inv.hp > 0) {
+      inv.cracked = true;
+      burst(inv.x, inv.y, ["#ffffff", "#ffe66d", "#c9d6ff"], 10, 140, 3);
+      pop(inv.x, inv.y - 16, "CRACK!", "#ffe66d", 13);
+      A.crunch();
+      return;
+    }
+    killInvader(inv, { bomb: !!fromBomb, mega: false });
+  }
+
+  function killInvader(inv, opt) {
+    opt = opt || {};
     inv.alive = false;
+    var diving = inv.dive && inv.dive !== "form";
+    if (inv.splitter && !inv.mini && !opt.bomb && !opt.mega) {
+      for (var sp = -1; sp <= 1; sp += 2) {
+        G.formation.list.push({ row: inv.row, col: inv.col, type: "tp", pts: 15, x: inv.x + sp * 16, y: inv.y + 8, fx: inv.x + sp * 16, fy: inv.y + 8, alive: true, w: 18, h: 16, hp: 1, maxhp: 1, dive: null, splitter: false, sniper: false, armor: false, mini: true });
+      }
+      pop(inv.x, inv.y - 22, "SPLIT!", "#ffffff", 13);
+    }
     G.combo++;
     G.comboT = 2.2;
     G.mult = Math.min(4, 1 + Math.floor(G.combo / 4));
     if (G.mult > G.bestCombo) G.bestCombo = G.mult;
-    var pts = inv.pts * G.mult;
+    var pts = inv.pts * scoreMult();
+    if (diving) { pts *= 2; pop(inv.x, inv.y - 26, "2x DIVE KILL!", "#ff9f43", 14); }
+    addFever(diving ? 16 : 8);
     addScore(pts);
     pop(inv.x, inv.y - 10, "+" + pts + (G.mult > 1 ? " x" + G.mult : ""), G.mult > 1 ? "#ffe66d" : "#ffffff", G.mult > 1 ? 18 : 15);
     if (G.combo > 0 && G.combo % 4 === 0 && G.mult <= 4) pop(inv.x, inv.y + 14, "SPLATTED!", "#ff8fc4", 14);
@@ -408,6 +520,120 @@
   // ---------------- update ----------------
   function aliveInvaders() { var n = 0; if (G.formation) G.formation.list.forEach(function (v) { if (v.alive) n++; }); return n; }
 
+
+  function damageMini(n) {
+    var M = G.mini;
+    if (!M || M.dying > 0) return;
+    M.hp -= n; M.flash = 0.1;
+    A.bossHit();
+    if (M.hp <= 0) {
+      M.hp = 0; M.dying = 1.2;
+      addScore(800 * scoreMult());
+      pop(M.x, M.y, "DREADNOUGHT DOWN!", "#ff9f43", 20);
+      confetti(M.x, M.y, 50);
+      A.explosion();
+      grantBomb("mini");
+    }
+  }
+
+  function updateDivers(dt) {
+    var F = G.formation;
+    if (!F || G.wave < 2 || G.waveDelay > 0) return;
+    F.diveT -= dt;
+    if (F.diveT <= 0) {
+      F.diveT = Math.max(1.6, 3.4 - G.wave * 0.12);
+      var cand = F.list.filter(function (v) { return v.alive && (!v.dive || v.dive === "form") && !v.mini; });
+      if (cand.length) {
+        var v = cand[Math.floor(Math.random() * cand.length)];
+        v.dive = "telegraph"; v.diveT = 0.55;
+      }
+    }
+    F.list.forEach(function (v) {
+      if (!v.alive || !v.dive || v.dive === "form") return;
+      v.diveT -= dt;
+      if (v.dive === "telegraph") {
+        v.x = v.fx; v.y = v.fy;
+        if (v.diveT <= 0) {
+          v.dive = "dive"; v.diveT = 0;
+          v.dx0 = v.x; v.dy0 = v.y;
+          v.tx = G.player.x;
+        }
+      } else if (v.dive === "dive") {
+        v.diveT += dt;
+        var u = Math.min(1, v.diveT / 1.7);
+        var sway = Math.sin(u * Math.PI * 2) * 70;
+        v.x = v.dx0 + (v.tx - v.dx0) * u + sway * (1 - u);
+        v.y = v.dy0 + (640 - v.dy0) * u;
+        if (Math.random() < dt * 1.6) {
+          G.eshots.push({ x: v.x, y: v.y + 12, vx: (G.player.x - v.x) * 0.4, vy: 210, kind: shotKindFor(v.type) });
+        }
+        if (u >= 1) { v.dive = "return"; v.diveT = 0; }
+        if (Math.abs(v.x - G.player.x) < 24 && Math.abs(v.y - G.player.y) < 24) hurtPlayer();
+      } else if (v.dive === "return") {
+        v.diveT += dt;
+        var u2 = Math.min(1, v.diveT / 1.1);
+        v.x = v.x + (v.fx - v.x) * Math.min(1, dt * 3);
+        v.y = 40 + (v.fy - 40) * u2;
+        if (u2 >= 1) { v.dive = "form"; v.x = v.fx; v.y = v.fy; }
+      }
+    });
+  }
+
+  function updateSnipers(dt) {
+    var F = G.formation;
+    if (!F || G.waveDelay > 0) return;
+    F.sniperT -= dt;
+    if (F.sniperT <= 0) {
+      F.sniperT = Math.max(1.8, 3.6 - G.wave * 0.1);
+      var sn = F.list.filter(function (v) { return v.alive && v.sniper && !v.laserT; });
+      if (sn.length) {
+        var v = sn[Math.floor(Math.random() * sn.length)];
+        v.laserT = 0.65;
+        v.laserX = G.player.x;
+      }
+    }
+    F.list.forEach(function (v) {
+      if (!v.alive || !v.laserT) return;
+      v.laserT -= dt;
+      if (v.laserT <= 0) {
+        v.laserT = 0;
+        G.eshots.push({ x: v.laserX, y: v.y + 16, vx: 0, vy: 460, kind: "beam" });
+        A.enemyShot("squirt");
+      }
+    });
+  }
+
+  function updateMini(dt) {
+    var M = G.mini;
+    if (!M) return;
+    if (M.dying > 0) { M.dying -= dt; if (M.dying <= 0) G.mini = null; return; }
+    M.t += dt; M.flash = Math.max(0, M.flash - dt);
+    M.x += M.dir * 140 * dt;
+    if (M.x > W - 70) { M.x = W - 70; M.dir = -1; }
+    if (M.x < 70) { M.x = 70; M.dir = 1; }
+    M.y = 92 + Math.sin(M.t * 2.2) * 8;
+    if (G.waveDelay > 0) return;
+    M.fireT -= dt;
+    if (M.fireT <= 0) {
+      M.fireT = 1.15;
+      var a = Math.atan2(G.player.y - M.y, G.player.x - M.x);
+      [-0.18, 0.18].forEach(function (o) { bossShoot(M.x + o * 40, M.y + 18, Math.cos(a + o) * 240, Math.sin(a + o) * 240, "plunger"); });
+    }
+  }
+
+  function updateEscorts(dt) {
+    if (!G.escorts) return;
+    for (var i = G.escorts.length - 1; i >= 0; i--) {
+      var e = G.escorts[i];
+      if (!e.alive) { G.escorts.splice(i, 1); continue; }
+      e.t += dt;
+      e.x += Math.sin(e.t * 2.4) * 90 * dt + e.dir * 40 * dt;
+      e.y += 70 * dt;
+      if (e.y > H + 20) { G.escorts.splice(i, 1); continue; }
+      if (Math.abs(e.x - G.player.x) < 22 && Math.abs(e.y - G.player.y) < 22) { e.alive = false; hurtPlayer(); }
+    }
+  }
+
   function updateFormation(dt) {
     var F = G.formation;
     var alive = aliveInvaders();
@@ -422,13 +648,13 @@
       A.march(F.step);
       if (F.dropNext) {
         F.dropNext = false; F.dir *= -1;
-        F.list.forEach(function (v) { v.y += 18; });
+        F.list.forEach(function (v) { v.fy += 18; if (!v.dive || v.dive === "form") v.y += 18; });
       } else {
         var minX = 1e9, maxX = -1e9;
-        F.list.forEach(function (v) { if (v.alive) { minX = Math.min(minX, v.x - 16); maxX = Math.max(maxX, v.x + 16); } });
+        F.list.forEach(function (v) { if (v.alive) { minX = Math.min(minX, v.fx - 16); maxX = Math.max(maxX, v.fx + 16); } });
         var dx = F.dir * (8 + Math.min(G.wave, 6));
         if ((F.dir > 0 && maxX + dx > W - 8) || (F.dir < 0 && minX + dx < 8)) { F.dropNext = true; dx = 0; }
-        F.list.forEach(function (v) { v.x += dx; });
+        F.list.forEach(function (v) { v.fx += dx; if (!v.dive || v.dive === "form") v.x += dx; });
       }
     }
     // invaders reach the booty line -> lose a life & push back
@@ -439,7 +665,7 @@
       shake(10); A.playerHit();
       pop(W / 2, 400, "INVADED!", "#ff4fb8", 26);
       if (G.lives <= 0) { G.dying = 1.2; }
-      else { var sy = 118; F.list.forEach(function (v) { v.y -= (lowest - 300); }); G.player.inv = 2; }
+      else { var sy = 118; F.list.forEach(function (v) { var dy = lowest - 300; v.fy -= dy; v.y -= dy; }); G.player.inv = 2; }
     }
     // enemy fire from bottom-most alive in random active columns
     F.fireT = (F.fireT || 1) - dt;
@@ -480,6 +706,16 @@
     if (G.waveDelay > 0) return;
     var rage = 1 + (1 - B.hp / B.maxhp) * 0.8;
 
+    B.enraged = B.hp <= B.maxhp * 0.5;
+    if (B.enraged && !B.phase2Announced) { B.phase2Announced = true; banner("PHASE 2 — ENRAGED!", "#ff4fb8", 1.6); }
+    if (B.enraged) {
+      B.escortT = (B.escortT || 2.5) - dt;
+      if (B.escortT <= 0) {
+        B.escortT = 3.2;
+        G.escorts.push({ x: B.x - 40, y: B.y + 30, t: 0, dir: -1, alive: true, type: "stink" });
+        G.escorts.push({ x: B.x + 40, y: B.y + 30, t: 0.4, dir: 1, alive: true, type: "stink" });
+      }
+    }
     B.fireT -= dt * rage;
     if (B.fireT <= 0) {
       B.fireT = 1.6;
@@ -529,6 +765,7 @@
     var bonus = 100 * G.wave;
     addScore(bonus);
     pop(W / 2, 330, "WAVE CLEAR! +" + bonus, "#b6ff6b", 24);
+    if (G.bossWave) grantBomb("boss");
     startWave(G.wave + 1);
     G.waveDelay = 2.2;
   }
@@ -568,7 +805,7 @@
 
     // player movement
     var left = keys.left || touch.left, right = keys.right || touch.right;
-    var speed = 300;
+    var speed = 300 * (G.feverOn ? 1.35 : 1);
     var target = 0;
     if (left) target -= speed;
     if (right) target += speed;
@@ -589,7 +826,10 @@
     if (p.hurtT > 0) p.hurtT -= dt;
     if ((keys.fire || touch.fire || (touch.drag && dragId !== null && false)) ) fire();
 
-    if (G.power) { G.powerT -= dt; if (G.powerT <= 0) { G.power = null; G.powerT = 0; } }
+    if (G.power) { G.powerT -= dt; if (G.powerT <= 0) { G.power = null; G.powerT = 0; G.powerLvl = 1; } }
+    if (G.feverOn) { G.feverT -= dt; if (G.feverT <= 0) { G.feverOn = false; G.fever = 0; G.feverT = 0; } }
+    if (G.bombFx > 0) G.bombFx -= dt;
+    if (G.score >= G.bombMilestone) { G.bombMilestone += 8000; grantBomb("score"); }
     if (G.comboT > 0) { G.comboT -= dt; if (G.comboT <= 0) { G.combo = 0; G.mult = 1; } }
 
     // player shots
@@ -624,13 +864,35 @@
         for (var j = 0; j < L.length; j++) {
           var v = L[j];
           if (!v.alive) continue;
-          if (Math.abs(s.x - v.x) < 16 && Math.abs(s.y - v.y) < 14) {
-            killInvader(v); s.hit = true; G.shotsHit++;
+          var hw = (v.mini ? 11 : 16) + (s.kind === "mega" && G.powerLvl >= 2 ? 10 : 0);
+          if (Math.abs(s.x - v.x) < hw && Math.abs(s.y - v.y) < 14) {
+            if (v.hp > 1 && s.kind !== "mega") damageInvader(v, 1, false);
+            else killInvader(v, { mega: s.kind === "mega" });
+            s.hit = true; G.shotsHit++;
             if (!s.pierce) { G.shots.splice(i, 1); removed = true; }
             break;
           }
         }
         if (removed) continue;
+      }
+      // mini-boss
+      if (G.mini && G.mini.dying <= 0 && Math.abs(s.x - G.mini.x) < 46 && Math.abs(s.y - G.mini.y) < 28) {
+        s.hit = true; G.shotsHit++;
+        damageMini(s.kind === "mega" ? 3 : 1);
+        if (!s.pierce) { G.shots.splice(i, 1); continue; }
+      }
+      if (G.escorts) {
+        var hitE = false;
+        for (var ei = 0; ei < G.escorts.length; ei++) {
+          var ee = G.escorts[ei];
+          if (ee.alive && Math.abs(s.x - ee.x) < 16 && Math.abs(s.y - ee.y) < 14) {
+            ee.alive = false; hitE = true; s.hit = true; G.shotsHit++;
+            addScore(40 * scoreMult()); addFever(8);
+            burst(ee.x, ee.y, ["#b6ff6b", "#ffffff"], 12, 160, 4);
+            break;
+          }
+        }
+        if (hitE && !s.pierce) { G.shots.splice(i, 1); continue; }
       }
       // boss
       if (G.boss && G.boss.dying <= 0) {
@@ -677,6 +939,14 @@
         hurtPlayer(); // clears G.eshots
         break;
       }
+      if (!b.grazed && Math.abs(b.x - p.x) < 46 && Math.abs(b.y - p.y) < 40) {
+        b.grazed = true;
+        addScore(50);
+        addFever(7);
+        pop(p.x, p.y - 46, "+50 GRAZE!", "#8ff6ff", 14);
+        burst(p.x, p.y - 20, ["#8ff6ff", "#ffffff", "#ffe66d"], 8, 120, 3);
+        if (A.graze) A.graze();
+      }
     }
 
     // powerups
@@ -692,13 +962,14 @@
       }
     }
 
-    if (G.formation && G.waveDelay <= 0) updateFormation(dt);
-    else if (G.formation) { /* wait */ }
+    if (G.formation && G.waveDelay <= 0) { updateFormation(dt); updateDivers(dt); updateSnipers(dt); }
+    updateMini(dt);
+    updateEscorts(dt);
     if (G.boss) updateBoss(dt);
     updateUFO(dt);
 
     // wave clear check
-    if (G.formation && aliveInvaders() === 0 && G.waveDelay <= 0) waveClear();
+    if (G.formation && aliveInvaders() === 0 && (!G.mini || G.mini.dying > 0) && G.waveDelay <= 0) waveClear();
 
     updateParticles(dt);
   }
@@ -791,6 +1062,17 @@
         else if (v.type === "tp") S.drawTPRoll(ctx, v.x, v.y, f, 1);
         else if (v.type === "stink") S.drawStinkBot(ctx, v.x, v.y, f, 1);
         else S.drawBidet(ctx, v.x, v.y, f, 1);
+        if (v.mini) { ctx.save(); ctx.globalAlpha = 0.0; ctx.restore(); }
+        if (v.armor) {
+          ctx.strokeStyle = v.cracked ? "#ffe66d" : "#d7e6ff"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(v.x, v.y, 18, 0, Math.PI * 2); ctx.stroke();
+          if (v.cracked) { ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.moveTo(v.x - 6, v.y - 10); ctx.lineTo(v.x + 2, v.y); ctx.lineTo(v.x - 3, v.y + 10); ctx.stroke(); }
+        }
+        if (v.splitter) { ctx.fillStyle = "#ffe66d"; ctx.fillRect(v.x - 3, v.y - 18, 6, 3); }
+        if (v.dive === "telegraph") {
+          ctx.strokeStyle = "rgba(255,180,60," + (0.5 + 0.5 * Math.sin(time * 20)).toFixed(2) + ")";
+          ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(v.x, v.y, 20, 0, Math.PI * 2); ctx.stroke();
+        }
       });
     }
 
@@ -811,6 +1093,28 @@
       ctx.fillStyle = "#fff"; ctx.font = "bold 12px 'Arial Black', Arial, sans-serif"; ctx.textAlign = "center";
       ctx.fillText("PORCELAIN OVERLORD", W / 2, by - 8);
     }
+
+    // sniper telegraphs
+    if (G.formation) {
+      G.formation.list.forEach(function (v) {
+        if (!v.alive || !v.laserT) return;
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,70,90," + (0.35 + 0.45 * Math.abs(Math.sin(time * 18))).toFixed(2) + ")";
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.moveTo(v.laserX, v.y + 12); ctx.lineTo(v.laserX, H - 20); ctx.stroke();
+        ctx.restore();
+      });
+    }
+
+    if (G.mini && (G.mini.dying <= 0 || Math.floor(G.mini.dying * 12) % 2 === 0)) {
+      var M = G.mini;
+      S.drawPlunger(ctx, M.x - 22, M.y, G.formation ? G.formation.frame : 0, 1.7);
+      S.drawPlunger(ctx, M.x + 22, M.y, G.formation ? G.formation.frame : 0, 1.7);
+      ctx.fillStyle = "rgba(0,0,0,.5)"; ctx.fillRect(M.x - 50, M.y - 36, 100, 6);
+      ctx.fillStyle = "#ff9f43"; ctx.fillRect(M.x - 50, M.y - 36, 100 * Math.max(0, M.hp / M.maxhp), 6);
+    }
+    if (G.escorts) G.escorts.forEach(function (e) { if (e.alive) S.drawStinkBot(ctx, e.x, e.y, 0, 0.85); });
 
     drawShields();
 
@@ -836,6 +1140,37 @@
     }
 
     drawGround();
+
+    // FEVER + BOMB status
+    ctx.save();
+    ctx.font = "bold 11px 'Arial Black', Arial, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#8ff6ff";
+    ctx.fillText("FEVER", 12, 18);
+    ctx.fillStyle = "rgba(255,255,255,.15)"; ctx.fillRect(58, 9, 110, 10);
+    var fw = 110 * Math.max(0, Math.min(1, (G.feverOn ? G.feverT / 8 : G.fever / 100)));
+    ctx.fillStyle = G.feverOn ? "#ffe66d" : "#ff4fb8";
+    ctx.fillRect(58, 9, fw, 10);
+    if (G.feverOn) { ctx.fillStyle = "#ffe66d"; ctx.fillText("DEGEN FEVER", 174, 18); }
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#b6ff6b";
+    ctx.fillText("BOMB x" + G.bombs, W - 12, 18);
+    ctx.restore();
+    if (G.feverOn) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(255,220,90," + (0.25 + 0.2 * Math.sin(time * 8)).toFixed(2) + ")";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(4, 4, W - 8, H - 8);
+      ctx.restore();
+    }
+    if (G.bombFx > 0) {
+      var br = (0.7 - G.bombFx) / 0.7 * 520;
+      ctx.save();
+      ctx.strokeStyle = "rgba(182,255,107," + Math.max(0, G.bombFx / 0.7).toFixed(2) + ")";
+      ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(G.player.x, G.player.y - 10, br, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
 
     // player shots are drawn again on top of the booty so a freshly launched poop
     // is visible emerging straight out of the anus/cleft exit point
@@ -1050,6 +1385,17 @@
       ufo: !!G.ufo, particles: G.particles.length,
       shieldBlocks: G.shields.map(shieldCount),
       waveDelay: G.waveDelay, dying: G.dying,
+      fever: G.fever, feverOn: G.feverOn, feverT: G.feverT, bombs: G.bombs, powerLvl: G.powerLvl,
+      formation: G.formation ? G.formation.kind : (G.bossWave ? "boss" : null),
+      armored: G.formation ? G.formation.list.filter(function (v) { return v.alive && v.armor; }).length : 0,
+      splitters: G.formation ? G.formation.list.filter(function (v) { return v.alive && v.splitter; }).length : 0,
+      minis: G.formation ? G.formation.list.filter(function (v) { return v.alive && v.mini; }).length : 0,
+      diving: G.formation ? G.formation.list.filter(function (v) { return v.alive && v.dive && v.dive !== "form"; }).map(function (v) { return v.dive; }) : [],
+      lasers: G.formation ? G.formation.list.filter(function (v) { return v.alive && v.laserT > 0; }).length : 0,
+      beams: G.eshots.filter(function (b) { return b.kind === "beam"; }).length,
+      mini: G.mini ? { hp: G.mini.hp, dying: G.mini.dying } : null,
+      escorts: G.escorts ? G.escorts.length : 0,
+      bossEnraged: !!(G.boss && G.boss.enraged),
       audio: { ready: A.ready, state: A.state, muted: A.muted, played: A.stats.played, last: A.stats.last }
     };
   }
@@ -1086,10 +1432,27 @@
     setLives: function (n) { if (G) G.lives = n; },
     hitShield: function (x, y) { return G ? hitShield(x, y, 4, false) : false; },
     damageBoss: function (n) { if (G && G.boss) damageBoss(n, G.boss.x, G.boss.y + 20); },
+    bomb: function () { useBomb(); },
+    addFever: function (n) { addFever(n); },
+    damageMini: function (n) { damageMini(n); },
+    forceDive: function () {
+      if (!G || !G.formation) return null;
+      var v = G.formation.list.filter(function (q) { return q.alive; })[0];
+      if (!v) return null;
+      v.dive = "telegraph"; v.diveT = 0.55;
+      return { x: v.x, y: v.y };
+    },
+    forceSniper: function () {
+      if (!G || !G.formation) return null;
+      var v = G.formation.list.filter(function (q) { return q.alive && q.sniper; })[0] || G.formation.list.filter(function (q) { return q.alive; })[0];
+      if (!v) return null;
+      v.sniper = true; v.laserT = 0.65; v.laserX = G.player.x;
+      return true;
+    },
     enemyShotAtPlayer: function () { if (G) G.eshots.push({ x: G.player.x, y: G.player.y - 36, vx: 0, vy: 220, kind: "plunger" }); },
     invadersDropTo: function (y) { if (G && G.formation) { var low = 0; G.formation.list.forEach(function (v) { if (v.alive) low = Math.max(low, v.y); }); G.formation.list.forEach(function (v) { v.y += y - low; }); } },
     freezeInvaders: function (f) { if (G && G.formation) G.formation.frozen = f; },
     resize: resize,
-    version: "1.1.0"
+    version: "2.0.0"
   };
 })();
