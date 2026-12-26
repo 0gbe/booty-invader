@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07051a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="Booty Invader — classic Space Invaders reimagined with a booty shooting poop at invaders.">
+<title>BOOTY INVADER — The Booty Strikes Back</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307051a'/%3E%3Ccircle cx='11' cy='18' r='8' fill='%23ff8fb8'/%3E%3Ccircle cx='21' cy='18' r='8' fill='%23ff8fb8'/%3E%3Cpath d='M16 12v12' stroke='%23c94f86' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud" aria-label="Scoreboard">
+    <div class="hud-cell"><span class="hud-label">SCORE</span><span class="hud-val" id="hScore">000000</span></div>
+    <div class="hud-cell"><span class="hud-label">HI-SCORE</span><span class="hud-val hi" id="hHi">000000</span></div>
+    <div class="hud-cell"><span class="hud-label">WAVE</span><span class="hud-val wave" id="hWave">01</span></div>
+    <div class="hud-cell lives-cell"><span class="hud-label">LIVES</span><span class="hud-val lives" id="hLives"></span></div>
+    <div class="hud-cell combo-cell"><span class="hud-label">COMBO</span><span class="hud-val combo" id="hCombo">x1</span></div>
+    <div class="hud-cell power-cell"><span class="hud-label" id="hPowerName">POWER</span><span class="power-bar"><i id="hPower"></i></span></div>
+    <div class="hud-btns">
+      <button id="btnPause" class="icon-btn" aria-label="Pause" title="Pause (P)">❚❚</button>
+      <button id="btnMute" class="icon-btn" aria-label="Mute" title="Mute (M)">♪</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <canvas id="game" aria-label="Booty Invader game"></canvas>
+
+    <section id="titleScreen" class="screen">
+      <div class="panel title-panel">
+        <div class="eyebrow">★ A TUSHY ARCADE CLASSIC ★</div>
+        <h1 class="logo"><span class="logo-booty">BOOTY</span><span class="logo-inv">INVADER</span></h1>
+        <div class="tagline">THE BOOTY STRIKES BACK!</div>
+        <canvas id="legend" width="440" height="150" aria-label="Score table"></canvas>
+        <div class="hi-line">HIGH SCORE <b id="tHi">000000</b></div>
+        <div class="menu-row">
+          <button id="btnPlay" class="btn primary">▶ PLAY</button>
+          <button id="btnHow" class="btn">HOW TO PLAY</button>
+        </div>
+        <div id="howBox" class="how" hidden>
+          <p><b>MOVE</b> ← → / A D &nbsp;·&nbsp; drag on screen &nbsp;·&nbsp; on-screen ◀ ▶</p>
+          <p><b>FIRE</b> SPACE / ↑ / Z &nbsp;·&nbsp; FIRE button</p>
+          <p><b>PAUSE</b> P &nbsp;·&nbsp; <b>MUTE</b> M</p>
+          <p>Catch falling power-ups! Chain hits for combos up to <b>x4</b>. Every 5th wave: the <b>Porcelain Overlord</b>.</p>
+        </div>
+        <div class="credit">INSERT COIN · PRESS PLAY</div>
+      </div>
+    </section>
+
+    <section id="pauseScreen" class="screen" hidden>
+      <div class="panel small">
+        <h2>PAUSED</h2>
+        <p class="muted">The booty is holding it in.</p>
+        <div class="menu-row">
+          <button id="btnResume" class="btn primary">RESUME</button>
+          <button id="btnQuit" class="btn">QUIT</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="overScreen" class="screen" hidden>
+      <div class="panel small">
+        <h2 class="over-title">GAME OVER</h2>
+        <div id="newHi" class="badge" hidden>★ NEW HIGH SCORE ★</div>
+        <div class="stats">
+          <div><span>FINAL SCORE</span><b id="oScore">0</b></div>
+          <div><span>WAVE REACHED</span><b id="oWave">1</b></div>
+          <div><span>ACCURACY</span><b id="oAcc">0%</b></div>
+          <div><span>BEST COMBO</span><b id="oCombo">x1</b></div>
+          <div><span>HIGH SCORE</span><b id="oHi">0</b></div>
+        </div>
+        <div class="menu-row">
+          <button id="btnAgain" class="btn primary">↻ PLAY AGAIN</button>
+          <button id="btnMenu" class="btn">MENU</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="touch" aria-label="Touch controls">
+    <button class="tbtn" id="tLeft" aria-label="Move left">◀</button>
+    <button class="tbtn" id="tRight" aria-label="Move right">▶</button>
+    <div class="touch-hint">DRAG TO MOVE</div>
+    <button class="tbtn fire" id="tFire" aria-label="Fire">FIRE</button>
+  </footer>
+</div>
+<script src="js/audio.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
