@@ -1,17 +1,15 @@
 /* Booty Invader online config.
- * The other games use LootLocker guest leaderboards (Beast PinBall game 109353, Hood Junkies Pinball game 109409).
- * Booty Invader has no dedicated LootLocker game or leaderboard keys yet, so this stays blank on purpose:
- * reusing either existing game would mix Booty Invader scores and whitelist entries with those boards.
- * When a dedicated Booty Invader LootLocker game exists, fill these in. Client "dev_" key only.
+ * Dedicated Booty Invader LootLocker game (Game ID 109799, guest login enabled).
+ * Client "dev_" game key only. Boards: bi_scores (40584, All-Time), bi_whitelist (40585).
  */
 window.BI_CONFIG = {
-  lootlockerDomain: "",
-  gameKey: "",
+  lootlockerDomain: "https://8t49pkgt.api.lootlocker.io/",
+  gameKey: "dev_23a18c16fa604c11804d5682a6061cb0",
   gameVersion: "2.0.0",
   timeoutMs: 8000,
   boards: {
-    scores: "",
-    whitelist: ""
+    scores: "bi_scores",
+    whitelist: "bi_whitelist"
   },
   whitelistScore: 15000
 };

@@ -80,20 +80,36 @@
       return p;
     } catch (e) { return "bi-anon"; }
   }
-  function session() {
-    if (NET.sess) return Promise.resolve(NET.sess);
+  function guestLogin(identifier) {
     var c = cfg();
     return fetchJSON(base() + "game/v2/session/guest", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ game_key: c.gameKey, game_version: c.gameVersion || "2.0.0", player_identifier: pid() })
+      body: JSON.stringify({ game_key: c.gameKey, game_version: c.gameVersion || "2.0.0", player_identifier: identifier })
     }).then(function (j) {
       if (!j || !j.session_token) throw new Error("session");
-      NET.sess = { token: j.session_token, pid: String(j.player_id) };
-      return NET.sess;
+      return { token: j.session_token, pid: String(j.player_id) };
     });
   }
-  function api(method, path, body) {
-    return session().then(function (s) {
+  // Score board session: this device's own guest player (holds the X handle).
+  function session() {
+    if (NET.sess) return Promise.resolve(NET.sess);
+    if (!NET.sessP) {
+      NET.sessP = guestLogin(pid()).then(function (s) { NET.sess = s; return s; }, function (e) { NET.sessP = null; throw e; });
+    }
+    return NET.sessP;
+  }
+  // Whitelist session: a SEPARATE guest player per ETH address ("wl_<address>"), so writing the
+  // 0x... address into that player's name never overwrites the X handle on the bi_scores player.
+  // Keyed by address so re-submitting the same address updates the same whitelist player.
+  function wlIdentifier(address) { return "wl_" + String(address || "").trim().toLowerCase(); }
+  function wlSession(address) {
+    var id = wlIdentifier(address);
+    NET.wl = NET.wl || {};
+    if (NET.wl[id]) return Promise.resolve(NET.wl[id]);
+    return guestLogin(id).then(function (s) { NET.wl[id] = s; return s; });
+  }
+  function call(sessP, method, path, body) {
+    return sessP.then(function (s) {
       return fetchJSON(base() + path, {
         method: method,
         headers: { "Content-Type": "application/json", "x-session-token": s.token },
@@ -101,7 +117,23 @@
       });
     });
   }
-  function setName(name) { return api("PATCH", "game/player/name", { name: name }); }
+  function api(method, path, body) { return call(session(), method, path, body); }
+  function setName(name, sessP) { return call(sessP || session(), "PATCH", "game/player/name", { name: name }); }
+
+  // LootLocker player names allow up to 255 chars; stay <= 64 to be safe.
+  var NAME_MAX = 64;
+  function wlName(entry) {
+    // Address ALWAYS first and always complete (42 chars). Optional "|handle|wave" suffix is
+    // dropped piecewise (never the address) if it would push the name past NAME_MAX.
+    var addr = String(entry.address || "").trim();
+    var handle = cleanHandle(entry.handle);
+    var wave = String(entry.wave | 0);
+    var full = addr + "|" + handle + "|" + wave;
+    if (full.length <= NAME_MAX) return full;
+    var noWave = addr + "|" + handle;
+    if (handle && noWave.length <= NAME_MAX) return noWave;
+    return addr;
+  }
 
   function parseScoreName(raw) {
     var t = String(raw || "");
@@ -137,7 +169,7 @@
     return setName(name).then(function () {
       return session();
     }).then(function (s) {
-      return api("POST", "game/leaderboards/" + c.boards.scores + "/submit", { score: score, member_id: s.pid, metadata: name });
+      return api("POST", "game/leaderboards/" + c.boards.scores + "/submit", { score: score, member_id: s.pid });
     }).then(function () { NET.ok = true; return true; }).catch(function () { NET.ok = false; return false; });
   }
   function fetchOnlineWL() {
@@ -157,9 +189,11 @@
   function submitOnlineWL(entry) {
     var c = cfg();
     if (!c || !c.boards.whitelist) return Promise.resolve(false);
-    var name = entry.address + "|" + (entry.handle || "") + "|" + (entry.wave | 0);
-    return setName(name).then(function () { return session(); }).then(function (s) {
-      return api("POST", "game/leaderboards/" + c.boards.whitelist + "/submit", { score: entry.score, member_id: s.pid, metadata: name });
+    if (!ETH_RE.test(String(entry.address || "").trim())) return Promise.resolve(false);
+    var name = wlName(entry);
+    var sessP = wlSession(entry.address);
+    return setName(name, sessP).then(function () { return sessP; }).then(function (s) {
+      return call(Promise.resolve(s), "POST", "game/leaderboards/" + c.boards.whitelist + "/submit", { score: entry.score, member_id: s.pid });
     }).then(function () { return true; }).catch(function () { return false; });
   }
 
@@ -319,6 +353,8 @@
     validEth: function (a) { return ETH_RE.test(String(a || "").trim()); },
     dedupe: dedupeWL,
     localWL: localWL,
-    localScores: localScores
+    localScores: localScores,
+    wlName: wlName,
+    wlIdentifier: wlIdentifier
   };
 })();

@@ -75,4 +75,4 @@ README.md
 - FEVER meter triggers 8s DEGEN FEVER at 100%. Mega Fart bomb: X / Shift or the BOMB button.
 - Same weapon power-up again upgrades it to LVL 2. Close dodges award +50 GRAZE.
 - HIGH SCORES and the @theb00tyspace whitelist (score 15,000+) are in the game. Owner export: `#whitelist`.
-- Online LootLocker boards are not configured yet: there is no dedicated Booty Invader LootLocker game, and the Beast / Hood Junkies boards are intentionally not reused. Until `js/config.js` has dedicated keys, scores and whitelist entries stay on the player's device.
+- Online LootLocker boards use the dedicated Booty Invader game (`bi_scores` and `bi_whitelist`). Whitelist entries are stored on a separate guest player per Ethereum address so the 0x address never replaces the X handle on the score board. If the online boards cannot be reached, scores and whitelist entries stay on the player's device.
