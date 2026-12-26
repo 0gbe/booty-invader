@@ -1052,7 +1052,7 @@
     setLives: function (n) { if (G) G.lives = n; },
     hitShield: function (x, y) { return G ? hitShield(x, y, 4, false) : false; },
     damageBoss: function (n) { if (G && G.boss) damageBoss(n, G.boss.x, G.boss.y + 20); },
-    enemyShotAtPlayer: function () { if (G) G.eshots.push({ x: G.player.x, y: G.player.y - 60, vx: 0, vy: 220, kind: "plunger" }); },
+    enemyShotAtPlayer: function () { if (G) G.eshots.push({ x: G.player.x, y: G.player.y - 36, vx: 0, vy: 220, kind: "plunger" }); },
     invadersDropTo: function (y) { if (G && G.formation) { var low = 0; G.formation.list.forEach(function (v) { if (v.alive) low = Math.max(low, v.y); }); G.formation.list.forEach(function (v) { v.y += y - low; }); } },
     freezeInvaders: function (f) { if (G && G.formation) G.formation.frozen = f; },
     resize: resize,
