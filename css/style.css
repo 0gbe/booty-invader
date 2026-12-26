@@ -103,3 +103,27 @@ body.touch #touch, body.playing-touch #touch{display:flex}
 @media (max-height:700px) and (min-width:521px){
   .logo-booty{font-size:52px}.logo-inv{font-size:40px}
 }
+
+/* ---------- @theb00tyspace affiliation badge (brand: bold red + peach on white) ---------- */
+.b00ty-badge{display:flex;flex-direction:column;align-items:center;gap:2px;margin:10px auto 0;padding:7px 14px 6px;max-width:100%;
+  border-radius:14px;text-decoration:none;background:linear-gradient(180deg,#ffffff,#fff1ea);
+  border:2px solid #c8100a;box-shadow:0 0 0 2px rgba(255,255,255,.25),0 0 16px rgba(220,30,20,.55),0 3px 0 #7a0805;
+  pointer-events:auto;cursor:pointer;transition:transform .12s ease, box-shadow .12s ease}
+.b00ty-badge:hover{transform:translateY(-1px);box-shadow:0 0 0 2px rgba(255,255,255,.35),0 0 22px rgba(255,60,40,.75),0 3px 0 #7a0805}
+.b00ty-badge:active{transform:translateY(2px)}
+.b00ty-line1{font-size:12px;letter-spacing:.08em;color:#3a1a12;white-space:nowrap}
+.b00ty-line1 b{color:#c8100a;font-size:14px;letter-spacing:.02em}
+.b00ty-line1 i{font-style:normal;color:#e08a62;margin:0 2px}
+.b00ty-line1 em{font-style:normal;color:#ffffff;background:#c8100a;border-radius:999px;padding:2px 7px;font-size:10px;letter-spacing:.14em}
+.b00ty-line2{font-size:10px;letter-spacing:.2em;color:#b5654a;white-space:nowrap}
+.over-badge{margin-top:12px}
+@media (max-width:520px){
+  .b00ty-badge{padding:6px 8px 5px;margin-top:8px}
+  .b00ty-line1{font-size:10.5px;letter-spacing:.04em}
+  .b00ty-line1 b{font-size:12.5px}
+  .b00ty-line1 em{font-size:9px;padding:2px 5px}
+  .b00ty-line2{font-size:8.5px;letter-spacing:.14em}
+}
+@media (max-height:700px){
+  .b00ty-badge{margin-top:6px;padding:5px 10px 4px}
+}

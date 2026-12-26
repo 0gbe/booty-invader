@@ -2,6 +2,10 @@
 
 **The Booty Strikes Back!** A classic Space Invaders reimagined with a bouncy, expressive **booty** that shoots **poop** at waves of bathroom-themed invaders.
 
+**Affiliated with [@theb00tyspace](https://x.com/theb00tyspace)** — dropping soon. The most degen collection on Web3.
+
+The booty hero moons the invaders: every poop shot launches from the cleft / anus exit point at the top of the cheeks.
+
 **Play online:** https://0gbe.github.io/booty-invader/
 
 Or open `index.html` in any modern browser — no build step, no server, no internet, no external libraries, fonts, images or audio files.

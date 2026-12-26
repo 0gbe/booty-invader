@@ -29,139 +29,180 @@
     }
   }
 
-  // ---------- HERO BOOTY (viewed from behind) ----------
+  // ---------- HERO BOOTY (mooning stance: bent over, cheeks + cleft aimed UP at the invaders) ----------
   // o: { tilt, squish (0..1 move), recoil (0..1 shoot), t, hurt, shield }
+  // EXIT = anus / cleft exit point in sprite-local units (relative to the draw center). Shots spawn here.
+  var EXIT = { x: 0, y: -27 };
   function drawBooty(c, x, y, s, o) {
     o = o || {};
     var t = o.t || 0;
     var bob = Math.sin(t * 3.2) * 1.2 * s;
     var jig = Math.sin(t * 16) * (o.squish || 0) * 0.05;
     var rec = o.recoil || 0;
-    var sx = 1 + (o.squish || 0) * 0.07 + jig - rec * 0.12;
-    var sy = 1 - (o.squish || 0) * 0.04 - jig + rec * 0.14;
+    // recoil: cheeks squeeze inward toward the cleft and the whole booty kicks downward
+    var sx = 1 + (o.squish || 0) * 0.07 + jig - rec * 0.16;
+    var sy = 1 - (o.squish || 0) * 0.04 - jig + rec * 0.06;
     c.save();
-    c.translate(x, y + bob);
+    c.translate(x, y + bob + rec * 4 * s);
     c.rotate((o.tilt || 0) * 0.14);
     c.scale(s * sx, s * sy);
 
     // shadow
-    c.fillStyle = "rgba(0,0,0,.35)"; ell(c, 0, 30, 32, 5); c.fill();
+    c.fillStyle = "rgba(0,0,0,.35)"; ell(c, 0, 33, 32, 5); c.fill();
 
-    // thighs
-    var leg = c.createLinearGradient(0, 10, 0, 32);
-    leg.addColorStop(0, "#e8956f"); leg.addColorStop(1, "#c46a4a");
-    c.fillStyle = leg; c.strokeStyle = "#7e3522"; c.lineWidth = 1.8;
-    rr(c, -27, 12, 19, 20, 8); c.fill(); c.stroke();
-    rr(c, 8, 12, 19, 20, 8); c.fill(); c.stroke();
+    // lower back + neon waistband at the BOTTOM (the booty is bent over, so the waist sits low)
+    var back = c.createLinearGradient(0, 18, 0, 34);
+    back.addColorStop(0, "#e8956f"); back.addColorStop(1, "#c46a4a");
+    c.fillStyle = back; c.strokeStyle = "#7e3522"; c.lineWidth = 1.8;
+    rr(c, -22, 16, 44, 17, 7); c.fill(); c.stroke();
+    var wb = c.createLinearGradient(0, 22, 0, 32);
+    wb.addColorStop(0, "#ff6fbb"); wb.addColorStop(1, "#b8237a");
+    c.fillStyle = wb; c.strokeStyle = "#5e0f3c"; c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(-24, 32); c.lineTo(24, 32);
+    c.lineTo(22, 23);
+    c.quadraticCurveTo(0, 18, -22, 23);
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(-21, 29.5, 42, 1.6);
+    c.fillStyle = "#ffe66d";
+    c.beginPath(); c.moveTo(0, 27); c.lineTo(-6, 24); c.lineTo(-6, 30); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(0, 27); c.lineTo(6, 24); c.lineTo(6, 30); c.closePath(); c.fill();
+    c.fillStyle = "#fff3b0"; ell(c, 0, 27, 1.8, 1.8); c.fill();
 
-    // cheeks: big round lobes, wider than tall
-    function cheek(cx, dir) {
-      var g = c.createRadialGradient(cx + dir * -4, -8, 3, cx, 2, 26);
+    // cheeks: big round lobes whose fullest curves face UP toward the battle
+    function cheek(dir) {
+      var g = c.createRadialGradient(dir * 12, -12, 3, dir * 12, -2, 28);
       g.addColorStop(0, "#ffd6b8");
       g.addColorStop(0.5, "#f8ae8b");
       g.addColorStop(1, "#d9724f");
       c.fillStyle = g;
       c.beginPath();
-      c.moveTo(0, -14);
-      c.bezierCurveTo(dir * 10, -24, dir * 30, -20, dir * 31, 0);
-      c.bezierCurveTo(dir * 32, 18, dir * 18, 26, dir * 4, 22);
-      c.bezierCurveTo(dir * 1, 20, 0, 16, 0, 12);
+      c.moveTo(0, -17);
+      c.bezierCurveTo(dir * 9, -30, dir * 31, -29, dir * 32, -6);
+      c.bezierCurveTo(dir * 33, 12, dir * 22, 22, dir * 6, 22);
+      c.bezierCurveTo(dir * 2, 22, 0, 20, 0, 17);
       c.closePath();
       c.fill();
       c.strokeStyle = "#7e3522"; c.lineWidth = 2; c.stroke();
     }
-    cheek(-1, -1);
-    cheek(1, 1);
-
-    // deep cleft
-    c.strokeStyle = "rgba(110,40,28,.85)"; c.lineWidth = 2.6; c.lineCap = "round";
-    c.beginPath(); c.moveTo(0, -15); c.quadraticCurveTo(2, 0, 0, 14); c.stroke();
-    c.strokeStyle = "rgba(255,220,190,.35)"; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(-2.6, -12); c.quadraticCurveTo(-1, 0, -2.4, 12); c.stroke();
+    cheek(-1);
+    cheek(1);
 
     // glossy highlights on the upper outer curve of each cheek
     c.fillStyle = "rgba(255,255,255,.55)";
-    ell(c, -20, -12, 7, 3.2, -0.45); c.fill();
-    ell(c, 20, -12, 7, 3.2, 0.45); c.fill();
+    ell(c, -21, -19, 7, 3.2, 0.35); c.fill();
+    ell(c, 21, -19, 7, 3.2, -0.35); c.fill();
     c.fillStyle = "rgba(255,255,255,.3)";
-    ell(c, -26, -4, 2.2, 4, -0.2); c.fill();
-    ell(c, 26, -4, 2.2, 4, 0.2); c.fill();
+    ell(c, -27, -8, 2.2, 4, 0.2); c.fill();
+    ell(c, 27, -8, 2.2, 4, -0.2); c.fill();
 
-    // under-curve shading
-    c.fillStyle = "rgba(140,50,30,.22)";
-    ell(c, -15, 18, 12, 3.5); c.fill();
-    ell(c, 15, 18, 12, 3.5); c.fill();
-
-    // neon briefs waistband sitting across the top
-    var wb = c.createLinearGradient(0, -27, 0, -15);
-    wb.addColorStop(0, "#ff6fbb"); wb.addColorStop(1, "#b8237a");
-    c.fillStyle = wb; c.strokeStyle = "#5e0f3c"; c.lineWidth = 1.6;
-    c.beginPath();
-    c.moveTo(-24, -26); c.lineTo(24, -26);
-    c.lineTo(22, -17);
-    c.quadraticCurveTo(0, -12, -22, -17);
-    c.closePath(); c.fill(); c.stroke();
-    c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(-21, -24.5, 42, 1.6);
-    // little bow
-    c.fillStyle = "#ffe66d";
-    c.beginPath(); c.moveTo(0, -21); c.lineTo(-6, -24); c.lineTo(-6, -18); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(0, -21); c.lineTo(6, -24); c.lineTo(6, -18); c.closePath(); c.fill();
-    c.fillStyle = "#fff3b0"; ell(c, 0, -21, 1.8, 1.8); c.fill();
+    // deep cleft running up to the exit point
+    c.strokeStyle = "rgba(110,40,28,.85)"; c.lineWidth = 2.6; c.lineCap = "round";
+    c.beginPath(); c.moveTo(0, -22); c.quadraticCurveTo(2, -4, 0, 16); c.stroke();
+    c.strokeStyle = "rgba(255,220,190,.35)"; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(-2.6, -20); c.quadraticCurveTo(-1, -4, -2.4, 14); c.stroke();
 
     // expressive cartoon eyes on the cheeks
     var blink = (Math.sin(t * 0.9) > 0.985);
     var look = (o.tilt || 0) * 2.2;
+    var ey = 1;
     if (o.hurt) {
       c.strokeStyle = "#3a1a20"; c.lineWidth = 2.4; c.lineCap = "round";
       [-15, 15].forEach(function (ex) {
-        c.beginPath(); c.moveTo(ex - 4, -2); c.lineTo(ex + 4, 6); c.moveTo(ex + 4, -2); c.lineTo(ex - 4, 6); c.stroke();
+        c.beginPath(); c.moveTo(ex - 4, ey - 4); c.lineTo(ex + 4, ey + 4); c.moveTo(ex + 4, ey - 4); c.lineTo(ex - 4, ey + 4); c.stroke();
       });
     } else if (blink) {
       c.strokeStyle = "#3a1a20"; c.lineWidth = 2.2; c.lineCap = "round";
-      c.beginPath(); c.moveTo(-20, 2); c.quadraticCurveTo(-15, 5, -10, 2); c.moveTo(10, 2); c.quadraticCurveTo(15, 5, 20, 2); c.stroke();
+      c.beginPath(); c.moveTo(-20, ey); c.quadraticCurveTo(-15, ey + 3, -10, ey); c.moveTo(10, ey); c.quadraticCurveTo(15, ey + 3, 20, ey); c.stroke();
     } else {
       [-15, 15].forEach(function (ex) {
         c.fillStyle = "#fff"; c.strokeStyle = "#7e3522"; c.lineWidth = 1.2;
-        ell(c, ex, 1, 5.4, 6.2); c.fill(); c.stroke();
-        c.fillStyle = "#2a1430"; ell(c, ex + look, 2, 2.7, 3.2); c.fill();
-        c.fillStyle = "#fff"; ell(c, ex + look - 1, 0.6, 1.1, 1.1); c.fill();
+        ell(c, ex, ey, 5.4, 6.2); c.fill(); c.stroke();
+        // pupils look UP toward the invaders
+        c.fillStyle = "#2a1430"; ell(c, ex + look, ey - 2, 2.7, 3.2); c.fill();
+        c.fillStyle = "#fff"; ell(c, ex + look - 1, ey - 3.2, 1.1, 1.1); c.fill();
       });
-      // sassy brows
-      c.strokeStyle = "#7a3526"; c.lineWidth = 2; c.lineCap = "round";
-      c.beginPath(); c.moveTo(-21, -6); c.quadraticCurveTo(-15, -9, -9, -7); c.stroke();
-      c.beginPath(); c.moveTo(9, -8.5); c.quadraticCurveTo(15, -9.5, 21, -5.5); c.stroke();
     }
+    // sassy brows (raised when firing)
+    c.strokeStyle = "#7a3526"; c.lineWidth = 2; c.lineCap = "round";
+    c.beginPath(); c.moveTo(-21, ey - 8 - rec * 2); c.quadraticCurveTo(-15, ey - 11 - rec * 2, -9, ey - 9 - rec * 2); c.stroke();
+    c.beginPath(); c.moveTo(9, ey - 10 - rec * 2); c.quadraticCurveTo(15, ey - 11 - rec * 2, 21, ey - 7 - rec * 2); c.stroke();
     // blush
     c.fillStyle = "rgba(255,80,120,.42)";
-    ell(c, -24, 9, 4.5, 2.4); c.fill();
-    ell(c, 24, 9, 4.5, 2.4); c.fill();
+    ell(c, -24, 6, 4.5, 2.4); c.fill();
+    ell(c, 24, 6, 4.5, 2.4); c.fill();
 
-    // cheek-clench when shooting: squeeze lines
+    // cheek-clench when shooting: squeeze lines pulling toward the cleft
     if (rec > 0.25) {
-      c.strokeStyle = "rgba(120,45,30," + (0.7 * rec).toFixed(2) + ")"; c.lineWidth = 1.6;
-      c.beginPath(); c.moveTo(-28, 8); c.quadraticCurveTo(-22, 12, -26, 17); c.stroke();
-      c.beginPath(); c.moveTo(28, 8); c.quadraticCurveTo(22, 12, 26, 17); c.stroke();
+      c.strokeStyle = "rgba(120,45,30," + (0.75 * rec).toFixed(2) + ")"; c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(-27, -14); c.quadraticCurveTo(-18, -17, -12, -22); c.stroke();
+      c.beginPath(); c.moveTo(27, -14); c.quadraticCurveTo(18, -17, 12, -22); c.stroke();
+      c.beginPath(); c.moveTo(-29, -4); c.quadraticCurveTo(-24, -6, -20, -4); c.stroke();
+      c.beginPath(); c.moveTo(29, -4); c.quadraticCurveTo(24, -6, 20, -4); c.stroke();
     }
 
-    // recoil puff clouds
-    if (rec > 0.2) {
-      c.fillStyle = "rgba(190,255,150," + (0.6 * rec).toFixed(3) + ")";
-      ell(c, -36 - rec * 6, -6 - rec * 6, 6 + rec * 4, 4 + rec * 3); c.fill();
-      ell(c, 36 + rec * 6, -6 - rec * 6, 6 + rec * 4, 4 + rec * 3); c.fill();
-      ell(c, -42 - rec * 8, 2, 4 + rec * 3, 3 + rec * 2); c.fill();
-      ell(c, 42 + rec * 8, 2, 4 + rec * 3, 3 + rec * 2); c.fill();
+    // ---- the exit point: cartoon pucker / asterisk at the top of the cleft ----
+    var ex0 = EXIT.x, ey0 = EXIT.y;
+    var pr = 5.6 + rec * 2.4;
+    c.fillStyle = "rgba(150,60,40,.35)"; ell(c, ex0, ey0, pr + 2.2, pr + 1.6); c.fill();
+    c.fillStyle = rec > 0.3 ? "#8e3a2a" : "#b5563c";
+    ell(c, ex0, ey0, pr, pr * 0.85); c.fill();
+    c.strokeStyle = "#6e2a1c"; c.lineWidth = 1.1; c.lineCap = "round";
+    var spokes = rec > 0.3 ? 8 : 6;
+    for (var i = 0; i < spokes; i++) {
+      var a = (i / spokes) * Math.PI * 2 + (rec > 0.3 ? 0.2 : 0);
+      c.beginPath();
+      c.moveTo(ex0 + Math.cos(a) * pr * 0.25, ey0 + Math.sin(a) * pr * 0.22);
+      c.lineTo(ex0 + Math.cos(a) * pr * 0.95, ey0 + Math.sin(a) * pr * 0.8);
+      c.stroke();
+    }
+    c.fillStyle = "#5a2014"; ell(c, ex0, ey0, 1.2 + rec * 1.6, 1 + rec * 1.3); c.fill();
+
+    // muzzle burst + stink puff right at the exit point when firing
+    if (rec > 0.15) {
+      c.save();
+      c.globalAlpha = Math.min(1, rec * 1.2);
+      // starburst
+      c.fillStyle = "#fff4b0";
+      c.beginPath();
+      var R1 = 7 + rec * 5, R2 = 3 + rec * 2.5;
+      for (var k = 0; k < 16; k++) {
+        var aa = (k / 16) * Math.PI * 2 - Math.PI / 2;
+        var rr2 = k % 2 ? R2 : R1;
+        var px = ex0 + Math.cos(aa) * rr2, py = ey0 - 3 + Math.sin(aa) * rr2 * 0.8;
+        if (k === 0) c.moveTo(px, py); else c.lineTo(px, py);
+      }
+      c.closePath(); c.fill();
+      c.fillStyle = "#ffb347"; ell(c, ex0, ey0 - 3, 4 + rec * 3, 3 + rec * 2.5); c.fill();
+      c.fillStyle = "#fffbe0"; ell(c, ex0, ey0 - 3, 2 + rec * 1.5, 1.6 + rec * 1.2); c.fill();
+      // stink cloud puffs rising out of the exit
+      c.fillStyle = "rgba(180,255,120," + (0.7 * rec).toFixed(3) + ")";
+      ell(c, ex0 - 11 - rec * 5, ey0 - 8 - rec * 8, 5 + rec * 3, 3.5 + rec * 2.5); c.fill();
+      ell(c, ex0 + 11 + rec * 5, ey0 - 8 - rec * 8, 5 + rec * 3, 3.5 + rec * 2.5); c.fill();
+      ell(c, ex0 - 5, ey0 - 15 - rec * 10, 4 + rec * 3, 3 + rec * 2); c.fill();
+      ell(c, ex0 + 6, ey0 - 16 - rec * 9, 3.5 + rec * 2.5, 3 + rec * 2); c.fill();
+      c.restore();
     }
     c.restore();
 
     if (o.shield) {
       c.save();
       c.globalAlpha = 0.55 + 0.15 * Math.sin(t * 8);
-      var bg = c.createRadialGradient(x, y, 22 * s, x, y, 46 * s);
+      var bg = c.createRadialGradient(x, y, 22 * s, x, y, 48 * s);
       bg.addColorStop(0, "rgba(140,240,255,0)"); bg.addColorStop(0.8, "rgba(140,240,255,.25)"); bg.addColorStop(1, "rgba(200,255,255,.75)");
-      c.fillStyle = bg; ell(c, x, y, 46 * s, 44 * s); c.fill();
+      c.fillStyle = bg; ell(c, x, y, 48 * s, 46 * s); c.fill();
       c.strokeStyle = "rgba(200,255,255,.9)"; c.lineWidth = 2; c.stroke();
       c.restore();
     }
+  }
+
+  // World-space exit point for a booty drawn at (x, y), scale s, matching drawBooty's bob/recoil transform.
+  function exitPoint(x, y, s, o) {
+    o = o || {};
+    var t = o.t || 0;
+    var bob = Math.sin(t * 3.2) * 1.2 * s;
+    var rec = o.recoil || 0;
+    return { x: x + EXIT.x * s, y: y + bob + rec * 4 * s + EXIT.y * s };
   }
 
   function drawMiniBooty(c, w, h) {
@@ -466,7 +507,7 @@
 
   window.BISprites = {
     rr: rr, ell: ell,
-    drawBooty: drawBooty, drawMiniBooty: drawMiniBooty,
+    drawBooty: drawBooty, drawMiniBooty: drawMiniBooty, exitPoint: exitPoint, EXIT: EXIT,
     drawPlunger: drawPlunger, drawTPRoll: drawTPRoll, drawStinkBot: drawStinkBot, drawBidet: drawBidet,
     drawUFO: drawUFO, drawBoss: drawBoss, drawTurret: drawTurret,
     drawPoop: drawPoop, drawEnemyShot: drawEnemyShot, drawPowerup: drawPowerup,

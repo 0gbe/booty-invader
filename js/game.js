@@ -272,19 +272,28 @@
   $("btnQuit").addEventListener("click", function () { A.click(); toTitle(); });
 
   // ---------------- shooting ----------------
+  // World-space anus/cleft exit point of the booty (matches the sprite transform).
+  function muzzle(p) {
+    p = p || G.player;
+    return S.exitPoint(p.x, p.y, 1, { t: time, recoil: p.recoil });
+  }
+
   function fire() {
     var p = G.player;
     if (p.cool > 0 || G.waveDelay > 0 || G.dying > 0) return;
     var pw = G.power;
-    var mk = function (vx, dx) { return { x: p.x + (dx || 0), y: p.y - 30, vx: vx || 0, vy: -520, rot: 0, kind: "poop", hit: false }; };
+    // every shot is born exactly at the exit point
+    var m = muzzle(p);
+    var mk = function (vx, vy, dx) { return { x: m.x + (dx || 0), y: m.y, vx: vx || 0, vy: vy || -520, rot: 0, kind: "poop", hit: false, fromExit: true }; };
     if (pw === "mega") {
-      G.shots.push({ x: p.x, y: p.y - 34, vx: 0, vy: -600, rot: 0, kind: "mega", pierce: true, hit: false });
+      G.shots.push({ x: m.x, y: m.y, vx: 0, vy: -600, rot: 0, kind: "mega", pierce: true, hit: false, fromExit: true });
       p.cool = 0.42; A.shoot("mega");
     } else if (pw === "taco") {
-      G.shots.push(mk(0, 0)); G.shots.push(mk(-170, -8)); G.shots.push(mk(170, 8));
+      G.shots.push(mk(0, -520)); G.shots.push(mk(-170, -490)); G.shots.push(mk(170, -490));
       p.cool = 0.4; A.shoot();
     } else if (pw === "rapid") {
-      G.shots.push(mk(0, -9)); G.shots.push(mk(0, 9));
+      // double stream: both launch from the exit, then drift apart into two parallel streams
+      var r1 = mk(-150, -540), r2 = mk(150, -540); r1.spread = r2.spread = true; G.shots.push(r1); G.shots.push(r2);
       p.cool = 0.15; A.shoot();
     } else {
       // classic feel: limit normal shots on screen
@@ -295,6 +304,19 @@
     }
     G.shotsFired++;
     p.recoil = 1;
+    launchBurst(m, pw);
+  }
+
+  // punchy launch FX right at the anus: stink-cloud puffs + little burst sparks
+  function launchBurst(m, pw) {
+    var mega = pw === "mega";
+    for (var i = 0; i < (mega ? 12 : 7); i++) {
+      G.particles.push({ x: m.x + rnd(-3, 3), y: m.y - 2, vx: rnd(-70, 70), vy: rnd(-150, -50), t: 0, life: rnd(0.35, 0.7), color: mega ? "rgba(255,220,90,.75)" : "rgba(180,255,120,.7)", size: rnd(3, mega ? 8 : 6), grav: -30, kind: "wisp" });
+    }
+    for (var k = 0; k < 5; k++) {
+      var a = -Math.PI / 2 + rnd(-0.9, 0.9), sp = rnd(90, 170);
+      G.particles.push({ x: m.x, y: m.y - 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, t: 0, life: rnd(0.18, 0.32), color: k % 2 ? "#fff4b0" : "#ffb347", size: rnd(2, 3.5), grav: 0, kind: "splat" });
+    }
   }
 
   function activatePower(type) {
@@ -574,6 +596,7 @@
     for (var i = G.shots.length - 1; i >= 0; i--) {
       var s = G.shots[i];
       s.x += s.vx * dt; s.y += s.vy * dt; s.rot += dt * (s.kind === "mega" ? 14 : 9);
+      if (s.spread) { s.spreadT = (s.spreadT || 0) + dt; if (s.spreadT > 0.07) s.vx *= Math.max(0, 1 - dt * 30); }
       if (Math.random() < 0.5) G.particles.push({ x: s.x + rnd(-3, 3), y: s.y + 10, vx: rnd(-8, 8), vy: rnd(10, 30), t: 0, life: rnd(0.3, 0.6), color: s.kind === "mega" ? "rgba(255,220,90,.55)" : "rgba(170,220,110,.4)", size: rnd(2, 4), grav: -20, kind: "wisp" });
       if (s.y < -20 || s.x < -20 || s.x > W + 20) { G.shots.splice(i, 1); if (!s.hit) { G.combo = 0; G.mult = 1; } continue; }
       var removed = false;
@@ -814,6 +837,15 @@
 
     drawGround();
 
+    // player shots are drawn again on top of the booty so a freshly launched poop
+    // is visible emerging straight out of the anus/cleft exit point
+    G.shots.forEach(function (s) {
+      if (s.kind === "mega") {
+        ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = "#ffd24a"; S.rr(ctx, s.x - 7, s.y - 6, 14, 60, 7); ctx.fill(); ctx.restore();
+        S.drawPoop(ctx, s.x, s.y, s.rot, 1.7, true);
+      } else S.drawPoop(ctx, s.x, s.y, s.rot, 1, false);
+    });
+
     // particles
     G.particles.forEach(function (pt) {
       var a = 1 - pt.t / pt.life;
@@ -893,7 +925,7 @@
     });
     S.drawUFO(ctx, (time * 60) % (W + 80) - 40, 78, time, 1);
     var px = W / 2 + Math.sin(time * 0.9) * 120;
-    var shotY = 640 - ((time * 300) % 520);
+    var shotY = (664 + S.EXIT.y) - ((time * 300) % 520);
     S.drawPoop(ctx, px, shotY, time * 9, 1, false);
     S.drawBooty(ctx, px, 664, 1, { t: time, tilt: Math.cos(time * 0.9) * 0.6, squish: 0.4, recoil: (shotY > 600 ? 0.6 : 0) });
     drawGround();
@@ -1008,7 +1040,9 @@
       mode: mode, score: G.score, highScore: highScore, lives: G.lives, wave: G.wave,
       combo: G.combo, mult: G.mult, bestCombo: G.bestCombo,
       shotsFired: G.shotsFired, shotsHit: G.shotsHit,
-      playerX: G.player.x, playerInv: G.player.inv, shieldT: G.player.shieldT,
+      playerX: G.player.x, playerY: G.player.y, playerInv: G.player.inv, shieldT: G.player.shieldT,
+      exit: muzzle(), recoil: G.player.recoil,
+      shotList: G.shots.map(function (s) { return { x: s.x, y: s.y, kind: s.kind, vx: s.vx }; }),
       shots: G.shots.length, eshots: G.eshots.length, powerups: G.powerups.length,
       power: G.power, powerT: G.powerT,
       invadersAlive: aliveInvaders(), bossWave: G.bossWave,
@@ -1056,6 +1090,6 @@
     invadersDropTo: function (y) { if (G && G.formation) { var low = 0; G.formation.list.forEach(function (v) { if (v.alive) low = Math.max(low, v.y); }); G.formation.list.forEach(function (v) { v.y += y - low; }); } },
     freezeInvaders: function (f) { if (G && G.formation) G.formation.frozen = f; },
     resize: resize,
-    version: "1.0.0"
+    version: "1.1.0"
   };
 })();
